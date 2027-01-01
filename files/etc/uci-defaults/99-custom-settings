@@ -1,0 +1,42 @@
+#!/bin/sh
+
+# First-boot safety defaults (runs once, then OpenWrt removes it).
+
+# Ensure LAN IP is 192.168.5.1
+uci set network.lan.ipaddr='192.168.5.1'
+uci commit network
+
+# Set hostname and timezone (Beijing / China Standard Time)
+uci set system.@system[0].hostname='ImmortalWrt'
+uci set system.@system[0].timezone='CST-8'
+uci set system.@system[0].zonename='Asia/Shanghai'
+uci commit system
+
+# Set LuCI interface language to Simplified Chinese
+uci set luci.main.lang='zh_cn'
+uci commit luci
+
+# Ensure Dropbear SSH allows root login with password
+uci -q set dropbear.@dropbear[0].PasswordAuth='on'
+uci -q set dropbear.@dropbear[0].RootPasswordAuth='on'
+uci commit dropbear
+
+# Ensure OpenClash core binary is executable and Meta core is selected
+if [ -f /etc/openclash/core/clash_meta ]; then
+	chmod 0755 /etc/openclash/core/clash_meta
+fi
+if [ -f /etc/config/openclash ]; then
+	uci set openclash.config.core_version='linux-amd64-v1'
+	uci set openclash.config.en_mode='fake-ip'
+	# Keep disabled on first boot so it does not conflict with PassWall
+	uci set openclash.config.enable='0'
+	uci commit openclash
+fi
+
+# Keep PassWall disabled on first boot so it does not conflict with OpenClash
+if [ -f /etc/config/passwall ]; then
+	uci set passwall.@global[0].enabled='0'
+	uci commit passwall
+fi
+
+exit 0
